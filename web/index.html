@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>启真网课自动化控制台</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* 二次元霓虹+玻璃拟态风格（升级版） */
+    body {
+      background: radial-gradient(circle at 5% 10%, #7c3aed 0, rgba(12, 18, 38, 0.8) 35%, #020617 100%);
+      min-height: 100vh;
+      font-family: 'Noto Sans SC', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #e6eef8;
+      overflow-y: auto;
+    }
+
+    /* 轻微动态背景 */
+    .bg-anim {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: radial-gradient(ellipse at 10% 10%, rgba(99, 102, 241, 0.10), transparent 8%),
+        radial-gradient(ellipse at 90% 80%, rgba(34, 211, 238, 0.06), transparent 12%);
+      pointer-events: none;
+      animation: floaty 14s ease-in-out infinite;
+    }
+
+    @keyframes floaty {
+      0% {
+        transform: translateY(0)
+      }
+
+      50% {
+        transform: translateY(-8px)
+      }
+
+      100% {
+        transform: translateY(0)
+      }
+    }
+
+    .glass {
+      background: linear-gradient(180deg, rgba(10, 14, 26, 0.6), rgba(15, 23, 42, 0.72));
+      box-shadow: 0 20px 40px rgba(2, 6, 23, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(18px) saturate(120%);
+      border: 1px solid rgba(148, 163, 184, 0.06);
+    }
+
+    .neon-border {
+      box-shadow: 0 0 24px rgba(124, 58, 237, 0.18), 0 0 48px rgba(34, 211, 238, 0.08);
+    }
+
+    .btn-neon {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-neon::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, #ff80ed, #7c3aed, #22d3ee);
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+
+    .btn-neon:hover::before {
+      opacity: 0.22;
+    }
+
+    .glow-outline {
+      box-shadow: 0 8px 30px rgba(124, 58, 237, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.02);
+    }
+
+    .pulse {
+      animation: pulse 2.4s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(1)
+      }
+
+      50% {
+        transform: scale(1.01)
+      }
+
+      100% {
+        transform: scale(1)
+      }
+    }
+
+    .card-title {
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+      padding: 6px 10px;
+      border-radius: 8px
+    }
+  </style>
+</head>
+
+<body class="text-slate-100">
+  <div class="bg-anim"></div>
+  <div class="min-h-screen flex flex-col items-center px-4 py-6">
+    <!-- 顶部标题 -->
+    <header class="w-full max-w-6xl flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-full bg-gradient-to-br from-fuchsia-500 to-cyan-400 flex items-center justify-center shadow-lg">
+          <span class="text-xl font-black">启</span>
+        </div>
+        <div>
+          <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">启真网课自动化控制台</h1>
+          <p class="text-sm text-slate-300/80">超星学习通 · 二次元风格 · 自动刷课 & 智能答题</p>
+        </div>
+      </div>
+      <div class="hidden md:flex items-center gap-3 text-sm text-slate-300/80">
+        <span id="api-status-dot" class="w-2 h-2 rounded-full bg-yellow-400 shadow"></span>
+        <span id="api-status-text">API: 检测中...</span>
+      </div>
+    </header>
+
+    <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[320px,1fr] gap-5">
+      <!-- 左侧：登录 + 课程 -->
+      <section class="glass rounded-3xl p-5 lg:p-6 border border-slate-700/60">
+        <!-- 登录卡片 -->
+        <div class="mb-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-lg font-semibold flex items-center gap-2">
+                <span class="inline-block w-1.5 h-6 rounded-full bg-gradient-to-b from-cyan-400 to-emerald-400"></span>
+                账号登录
+              </h2>
+              <p class="text-xs text-slate-300/80 mt-0.5">推荐使用扫码登录，支持 Cookie 复用</p>
+            </div>
+            <span id="login-status-badge"
+              class="px-2 py-0.5 text-xs rounded-full bg-slate-700/80 text-amber-300 border border-amber-400/50">
+              未检测
+            </span>
+          </div>
+
+          <div class="space-y-3">
+            <button id="btn-login-manual" class="btn-neon w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl
+                           bg-gradient-to-r from-fuchsia-600 to-cyan-500 text-sm font-medium
+                           shadow-lg shadow-fuchsia-500/40 hover:shadow-cyan-400/40 transition">
+              <span class="material-icons text-base">qr_code_scanner</span>
+              <span>扫码 / 手动登录</span>
+            </button>
+
+            <div class="grid grid-cols-2 gap-2 text-xs text-slate-300/80">
+              <button id="btn-login-cookie" class="px-3 py-2 rounded-xl border border-slate-600/60 hover:border-emerald-400/70 
+                             bg-slate-900/60 hover:bg-slate-800/80 transition">
+                尝试 Cookie 登录
+              </button>
+              <button id="btn-check-login" class="px-3 py-2 rounded-xl border border-slate-600/60 hover:border-sky-400/70 
+                             bg-slate-900/60 hover:bg-slate-800/80 transition">
+                检查登录状态
+              </button>
+            </div>
+
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              登录仅发生在浏览器官方页面，程序本地保存 Cookie 以便下次免登录，不会上传账号信息。
+            </p>
+          </div>
+        </div>
+
+        <!-- 课程列表占位 -->
+        <div class="pt-3 border-t border-slate-700/60">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold flex items-center gap-2">
+              <span class="inline-block w-1.5 h-6 rounded-full bg-gradient-to-b from-emerald-400 to-cyan-400"></span>
+              课程 & 任务
+            </h2>
+            <button id="btn-refresh-courses"
+              class="text-xs px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-600/60">
+              刷新
+            </button>
+          </div>
+
+          <div id="course-list" class="max-h-72 overflow-y-auto pr-1 space-y-2 text-sm text-slate-200/90">
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧：控制 + 状态 -->
+      <section class="space-y-4">
+        <!-- 控制面板 -->
+        <div class="glass rounded-3xl p-5 lg:p-6 border border-slate-700/60">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-lg font-semibold flex items-center gap-2">
+                <span class="inline-block w-1.5 h-6 rounded-full bg-gradient-to-b from-sky-400 to-fuchsia-400"></span>
+                自动化控制
+              </h2>
+              <p class="text-xs text-slate-300/80 mt-0.5">当前版本支持通过 URL 启动自动化流程</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="space-y-2">
+              <label class="block text-xs text-slate-300/80">目标 URL（可多条，换行分隔）</label>
+              <textarea id="input-urls" rows="3" class="w-full px-3 py-2.5 rounded-xl bg-slate-900/70 border border-slate-700/70
+                               focus:outline-none focus:ring-2 focus:ring-cyan-400/70 focus:border-cyan-400/70
+                               text-sm placeholder:text-slate-500"
+                placeholder="例如：&#10;https://mooc1-1.chaoxing.com/... (视频)&#10;https://mooc1-1.chaoxing.com/... (测验)">
+              </textarea>
+              <p class="text-[11px] text-slate-400">当前后端将取第一条 URL 启动，后续会支持任务队列自动跑完。</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <div
+                class="inline-flex items-center gap-2 text-xs bg-slate-900/60 border border-slate-700/70 rounded-full px-3 py-1">
+                <label class="flex items-center gap-1">
+                  <input type="radio" name="mode" value="full_auto" checked class="text-cyan-400 focus:ring-cyan-400" />
+                  <span>完全自动化</span>
+                </label>
+              </div>
+              <div
+                class="inline-flex items-center gap-2 text-xs bg-slate-900/60 border border-slate-700/70 rounded-full px-3 py-1">
+                <label class="flex items-center gap-1">
+                  <input type="radio" name="mode" value="video_only" class="text-cyan-400 focus:ring-cyan-400" />
+                  <span>仅视频</span>
+                </label>
+              </div>
+              <div
+                class="inline-flex items-center gap-2 text-xs bg-slate-900/60 border border-slate-700/70 rounded-full px-3 py-1">
+                <label class="flex items-center gap-1">
+                  <input type="radio" name="mode" value="quiz_only" class="text-cyan-400 focus:ring-cyan-400" />
+                  <span>仅测验</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3 mt-2">
+              <button id="btn-start" class="btn-neon inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl
+                             bg-gradient-to-r from-emerald-500 to-cyan-500 text-sm font-semibold
+                             shadow-lg shadow-emerald-500/40 hover:shadow-cyan-400/40 transition">
+                <span>开始自动化</span>
+              </button>
+              <button id="btn-status" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl
+                             bg-slate-900/80 border border-slate-700/70 hover:border-sky-400/70
+                             text-xs font-medium transition">
+                查看状态
+              </button>
+            </div>
+
+            <!-- 任务队列展示（当前在队列与待执行项） -->
+            <div class="mt-4">
+              <h3 class="text-sm text-slate-300/80 mb-2 card-title">任务队列</h3>
+              <div id="queue-list"
+                class="rounded-lg border border-slate-700/60 p-3 text-sm max-h-40 overflow-y-auto bg-slate-900/50">
+                <div id="queue-empty" class="text-slate-400 text-xs">当前队列为空</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 状态 & 日志 -->
+        <div class="glass rounded-3xl p-5 lg:p-6 border border-slate-700/60">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold flex items-center gap-2">
+              <span class="inline-block w-1.5 h-6 rounded-full bg-gradient-to-b from-amber-300 to-rose-400"></span>
+              运行状态 & 日志
+            </h2>
+            <button id="btn-clear-log"
+              class="text-xs px-2 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800/80 border border-slate-700/70">
+              清空日志
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-[220px,1fr] gap-4">
+            <div class="space-y-2 text-xs text-slate-200/90">
+              <div class="rounded-2xl bg-slate-900/70 border border-slate-700/70 p-3">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[11px] text-slate-300/80">自动化状态</span>
+                  <span id="auto-state-pill" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-800 text-slate-200">
+                    未启动
+                  </span>
+                </div>
+                <dl class="space-y-1 mt-1">
+                  <div class="flex justify-between">
+                    <dt class="text-slate-400">视频完成</dt>
+                    <dd id="stat-videos">0</dd>
+                  </div>
+                  <div class="flex justify-between">
+                    <dt class="text-slate-400">答题数</dt>
+                    <dd id="stat-questions">0</dd>
+                  </div>
+                  <div class="flex justify-between">
+                    <dt class="text-slate-400">测验数</dt>
+                    <dd id="stat-quizzes">0</dd>
+                  </div>
+                  <div class="flex justify-between">
+                    <dt class="text-slate-400">错误数</dt>
+                    <dd id="stat-errors">0</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <div
+              class="rounded-2xl bg-slate-950/70 border border-slate-800/70 p-3 max-h-64 overflow-y-auto text-xs font-mono">
+              <pre id="log" class="whitespace-pre-wrap text-slate-200/90 text-[11px] leading-relaxed"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+
+    const apiStatusDot = document.getElementById("api-status-dot");
+    const apiStatusText = document.getElementById("api-status-text");
+    const loginStatusBadge = document.getElementById("login-status-badge");
+    const logEl = document.getElementById("log");
+    const autoStatePill = document.getElementById("auto-state-pill");
+    const queueListEl = document.getElementById('queue-list');
+
+    function log(msg, type = "info") {
+      const time = new Date().toLocaleTimeString();
+      const prefix = { info: "[INFO]", ok: "[OK]", warn: "[WARN]", err: "[ERR]" }[type] || "[INFO]";
+      logEl.textContent += `[${time}] ${prefix} ${msg}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    async function checkApi() {
+      try {
+        const res = await fetch(API_BASE + "/api/login/status", { method: "GET" });
+        if (!res.ok) throw new Error("API not ready");
+        const data = await res.json();
+        apiStatusDot.className = "w-2 h-2 rounded-full bg-emerald-400 shadow";
+        apiStatusText.textContent = "API: 已连接";
+        updateLoginStatus(data.logged_in);
+        log("API 已连接", "ok");
+      } catch (e) {
+        apiStatusDot.className = "w-2 h-2 rounded-full bg-red-500 shadow";
+        apiStatusText.textContent = "API: 未连接";
+        log("无法连接 API，请确认已运行: python -m api.server", "err");
+      }
+    }
+
+    async function refreshQueue() {
+      try {
+        const res = await fetch(API_BASE + '/api/queue');
+        if (!res.ok) throw new Error('queue not ready');
+        const data = await res.json();
+        const q = data.queue || [];
+        const cur = data.current;
+        queueListEl.innerHTML = '';
+        if (!cur && q.length === 0) {
+          queueListEl.innerHTML = '<div id="queue-empty" class="text-slate-400 text-xs">当前队列为空</div>';
+          return;
+        }
+
+        if (cur) {
+          const curDiv = document.createElement('div');
+          curDiv.className = 'mb-2 p-2 rounded-md bg-gradient-to-r from-purple-700/30 to-cyan-700/20 text-xs';
+          curDiv.innerHTML = `<div class="text-[12px] text-amber-200">当前执行</div><div class="text-slate-100 break-all">${cur}</div>`;
+          queueListEl.appendChild(curDiv);
+        }
+
+        q.forEach(u => {
+          const d = document.createElement('div');
+          d.className = 'p-2 rounded-md border border-slate-700/40 text-xs text-slate-300 mb-1';
+          d.textContent = u;
+          queueListEl.appendChild(d);
+        });
+      } catch (e) {
+        console.debug('refreshQueue error', e);
+      }
+    }
+
+    function updateLoginStatus(loggedIn) {
+      if (loggedIn) {
+        loginStatusBadge.textContent = "已登录";
+        loginStatusBadge.className =
+          "px-2 py-0.5 text-xs rounded-full bg-emerald-900/80 text-emerald-300 border border-emerald-400/60";
+      } else {
+        loginStatusBadge.textContent = "未登录";
+        loginStatusBadge.className =
+          "px-2 py-0.5 text-xs rounded-full bg-slate-700/80 text-amber-300 border border-amber-400/50";
+      }
+    }
+
+    document.getElementById("btn-login-manual").addEventListener("click", async () => {
+      log("准备进入扫码/手动登录...");
+      try {
+        const res = await fetch(API_BASE + "/api/login/manual-start", { method: "POST" });
+        const data = await res.json();
+        updateLoginStatus(data.logged_in);
+        if (data.logged_in) {
+          log("登录成功，Cookie 已保存", "ok");
+        } else {
+          log("登录未完成或超时，请重试", "warn");
+        }
+      } catch (e) {
+        log("调用手动登录接口失败: " + e, "err");
+      }
+    });
+
+    document.getElementById("btn-login-cookie").addEventListener("click", async () => {
+      log("尝试使用 Cookie 登录...");
+      try {
+        const res = await fetch(API_BASE + "/api/login/ensure", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ manual: false }),
+        });
+        if (!res.ok) {
+          log("Cookie 登录失败，可能需要扫码登录", "warn");
+        }
+        const data = await res.json();
+        updateLoginStatus(data.logged_in);
+        if (data.logged_in) log("Cookie 登录成功", "ok");
+      } catch (e) {
+        log("Cookie 登录接口调用失败: " + e, "err");
+      }
+    });
+
+    document.getElementById("btn-check-login").addEventListener("click", async () => {
+      log("检查登录状态...");
+      try {
+        const res = await fetch(API_BASE + "/api/login/status");
+        const data = await res.json();
+        updateLoginStatus(data.logged_in);
+        log(data.logged_in ? "当前已登录" : "当前未登录", data.logged_in ? "ok" : "warn");
+      } catch (e) {
+        log("检查登录状态失败: " + e, "err");
+      }
+    });
+
+    document.getElementById("btn-start").addEventListener("click", async () => {
+      const raw = document.getElementById("input-urls").value || "";
+      const urls = raw.split(/\n/).map(s => s.trim()).filter(Boolean);
+
+      // 追加选中的课程任务URL
+      const selectedCourseIds = Array.from(document.querySelectorAll("input[name='course-item']:checked"))
+        .map(c => c.value);
+
+      if (urls.length === 0) {
+        // 如果未填 URL，则至少要选课程
+        if (selectedCourseIds.length === 0) {
+          log("请填写 URL 或选择课程", "warn");
+          return;
+        }
+      }
+      const mode = document.querySelector("input[name='mode']:checked")?.value || "full_auto";
+      log(`准备启动自动化: ${mode} @ ${urls[0] || "(从课程任务取首条)"}${urls.length > 1 ? ` 等${urls.length}条（当前仅取首条）` : ""}`);
+      autoStatePill.textContent = "启动中...";
+      autoStatePill.className =
+        "px-2 py-0.5 text-[11px] rounded-full bg-amber-900/80 text-amber-200";
+
+      try {
+        const res = await fetch(API_BASE + "/api/automation/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ urls, courses: selectedCourseIds, mode }),
+        });
+        if (!res.ok) {
+          const txt = await res.text();
+          throw new Error(txt || res.statusText);
+        }
+        const data = await res.json();
+        log("自动化流程已入队", "ok");
+        log(`已入队: ${data.queued} 个任务`, "info");
+        autoStatePill.textContent = "运行中";
+        autoStatePill.className = "px-2 py-0.5 text-[11px] rounded-full bg-emerald-900/80 text-emerald-200";
+        // 刷新并展示队列
+        refreshQueue();
+      } catch (e) {
+        log("启动自动化失败: " + e, "err");
+        autoStatePill.textContent = "启动失败";
+        autoStatePill.className =
+          "px-2 py-0.5 text-[11px] rounded-full bg-rose-900/80 text-rose-200";
+      }
+    });
+
+    document.getElementById("btn-status").addEventListener("click", async () => {
+      log("查询自动化状态...");
+      try {
+        const res = await fetch(API_BASE + "/api/automation/status");
+        const data = await res.json();
+        document.getElementById("stat-videos").textContent = data.stats.videos;
+        document.getElementById("stat-questions").textContent = data.stats.questions;
+        document.getElementById("stat-quizzes").textContent = data.stats.quizzes;
+        document.getElementById("stat-errors").textContent = data.stats.errors;
+        autoStatePill.textContent = data.state;
+        log("状态: " + JSON.stringify(data), "info");
+      } catch (e) {
+        log("查询状态失败: " + e, "err");
+      }
+    });
+
+    // 定时轮询服务端日志
+    async function pollLogs() {
+      try {
+        const res = await fetch(API_BASE + "/api/logs?lines=200");
+        if (!res.ok) throw new Error('无法获取日志');
+        const data = await res.json();
+        const lines = data.lines || [];
+        document.getElementById('log').textContent = lines.join('\n');
+        // 将滚动位置置底
+        const pre = document.getElementById('log');
+        pre.scrollTop = pre.scrollHeight;
+      } catch (e) {
+        // 静默失败，不影响其他功能
+        console.debug('pollLogs error', e);
+      }
+    }
+
+    // 使用 SSE 获取实时日志（优先），在失败时回退到轮询
+    function startLogStream() {
+      try {
+        if (window._evtSource) {
+          try { window._evtSource.close(); } catch (e) { }
+          window._evtSource = null;
+        }
+        const evtSource = new EventSource(API_BASE + '/api/logs/stream');
+        window._evtSource = evtSource;
+        evtSource.onmessage = function (e) {
+          const pre = document.getElementById('log');
+          pre.textContent += e.data + '\n';
+          pre.scrollTop = pre.scrollHeight;
+        };
+        evtSource.onerror = function (e) {
+          console.debug('SSE 错误，回退到轮询', e);
+          try { evtSource.close(); } catch (err) { }
+          window._evtSource = null;
+          if (!window._logPollInterval) {
+            pollLogs();
+            window._logPollInterval = setInterval(pollLogs, 2000);
+          }
+        };
+      } catch (e) {
+        console.debug('startLogStream failed', e);
+        if (!window._logPollInterval) {
+          pollLogs();
+          window._logPollInterval = setInterval(pollLogs, 2000);
+        }
+      }
+    }
+
+    document.getElementById("btn-clear-log").addEventListener("click", () => {
+      logEl.textContent = "";
+    });
+
+    async function loadCourses() {
+      const container = document.getElementById("course-list");
+      container.innerHTML = "";
+      try {
+        const res = await fetch(API_BASE + "/api/courses");
+        const data = await res.json();
+        const courses = data.courses || [];
+        if (!courses.length) {
+          container.innerHTML = `
+            <div class="border border-dashed border-slate-600/70 rounded-2xl px-3 py-4 text-xs text-slate-300/80">
+              <p class="mb-1">未获取到课程，请确认已登录。</p>
+              <p>可点击“刷新”重试或使用 URL 启动。</p>
+            </div>`;
+          return;
+        }
+        courses.forEach((c) => {
+          const div = document.createElement("div");
+          div.className = "rounded-xl border border-slate-700/70 bg-slate-900/60 px-3 py-2 hover:border-cyan-400/60 transition";
+          div.innerHTML = `
+            <label class="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" name="course-item" value="${c.id}"
+                     class="mt-1 text-cyan-400 focus:ring-cyan-400">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-slate-100">${c.name || "未命名课程"}</span>
+                  ${c.tasks?.length ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300">${c.tasks.length} 任务</span>` : ""}
+                </div>
+                ${c.tasks?.length ? `<p class="text-[11px] text-slate-400">${c.tasks.map(t => t.title || t.type).join(" · ")}</p>` : ""}
+              </div>
+            </label>
+          `;
+          container.appendChild(div);
+        });
+      } catch (e) {
+        container.innerHTML = `
+          <div class="border border-dashed border-slate-600/70 rounded-2xl px-3 py-4 text-xs text-slate-300/80">
+            <p class="mb-1">加载课程失败: ${e}</p>
+            <p>请确认 API 已启动并已登录。</p>
+          </div>`;
+      }
+    }
+
+    document.getElementById("btn-refresh-courses").addEventListener("click", loadCourses);
+
+    // 初始化
+    checkApi();
+    loadCourses();
+    // 优先启动 SSE 实时日志，失败时回退到轮询
+    startLogStream();
+    // 启动队列轮询（每1.5秒）
+    refreshQueue();
+    setInterval(refreshQueue, 1500);
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,74 @@
+ai:
+  cache_dir: ./models
+  device: auto
+  max_length: 2048
+  model_name: Qwen/Qwen2-0.5B-Instruct
+  quantization_bits: 8
+  temperature: 0.7
+  top_p: 0.9
+  use_quantization: true
+automation:
+  human_like_typing: true
+  operation_delay:
+  - 1.0
+  - 3.0
+  random_mouse_movement: true
+  retry_attempts: 3
+  timeout_seconds: 30
+browser:
+  debug_port: 9222
+  headless: false
+  profile_name: Default
+  type: chrome
+  user_data_dir: ~/.qizhen/chrome
+  window_size:
+  - 1920
+  - 1080
+hotkeys:
+  emergency_stop: Ctrl+F9
+  show_hide: F10
+  start_pause: F8
+  stop: F9
+logging:
+  backup_count: 5
+  console_output: true
+  file: logs/qizhen.log
+  level: INFO
+  max_size: 10MB
+monitoring:
+  check_interval: 2.0
+  popup_check_interval: 0.5
+  screenshot_quality: 80
+  video_poll_interval: 1.0
+network:
+  max_retries: 3
+  retry_on_failure: true
+  timeout: 30
+  user_agents: []
+ocr:
+  confidence_threshold: 30
+  language: chi_sim+eng
+  oem: 3
+  preprocess: true
+  psm: 6
+performance:
+  cache_size_limit: 500MB
+  cpu_limit: 80
+  enable_cache: true
+  max_memory_usage: 2GB
+security:
+  block_trackers: true
+  disable_webrtc: true
+  enable_stealth_mode: true
+  randomize_user_agent: true
+ui:
+  always_on_top: false
+  language: zh_CN
+  minimize_to_tray: true
+  show_notification: true
+  theme: default
+vision:
+  capture_scale: 1.0
+  detection_area: null
+  multi_monitor: true
+  template_match_threshold: 0.8

@@ -1,0 +1,29 @@
+# 最小化依赖 - 仅包含核心功能所需
+# 适用于快速安装或资源受限环境
+
+# 核心依赖库
+selenium>=4.15.0
+webdriver-manager>=4.0.1
+opencv-python>=4.8.1.78
+pytesseract>=0.3.10
+pillow>=10.0.1
+
+# GUI和配置
+pyyaml>=6.0.1
+
+# 网络和请求
+requests>=2.31.0
+urllib3>=2.0.7
+
+# 日志
+colorama>=0.4.6
+
+# 数据处理
+numpy>=1.24.3
+packaging>=23.2
+
+# 可选：AI模型相关（如果不需要AI功能可以注释掉）
+# transformers>=4.35.0
+# torch>=2.1.0
+# accelerate>=0.24.0
+

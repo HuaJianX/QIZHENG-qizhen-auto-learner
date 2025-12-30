@@ -1,0 +1,42 @@
+# 核心依赖库
+selenium>=4.15.0
+webdriver-manager>=4.0.1
+opencv-python>=4.8.1.78
+pytesseract>=0.3.10
+pillow>=10.0.1
+
+# AI模型相关
+transformers>=4.35.0
+torch>=2.1.0
+accelerate>=0.24.0
+bitsandbytes>=0.41.1
+
+# GUI和配置
+pyyaml>=6.0.1
+
+# 网络和请求
+requests>=2.31.0
+urllib3>=2.0.7
+
+# 日志和监控
+colorama>=0.4.6
+loguru>=0.7.2
+
+# 数据处理和工具
+numpy>=1.24.3
+packaging>=23.2
+
+# 系统工具（可选）
+psutil>=5.9.6
+
+# 开发工具（可选，仅开发时需要）
+# pytest>=7.4.3
+# pytest-asyncio>=0.21.1
+# black>=23.11.0
+# flake8>=6.1.0
+# mypy>=1.7.1
+# pyinstaller>=6.2.0
+
+# API/前端服务
+fastapi>=0.109.0
+uvicorn>=0.24.0
